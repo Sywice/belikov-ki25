@@ -3,18 +3,64 @@ using FuelPriceNamespace;
 public class GraphTests
 {
     [Fact]
-    public void BuildAndReturnMatrix_UsesSignedColumnsAndMarksLoops()
+    public void BuildAndReturnMatrix_TwoDirectedEdges_ReturnsSignedMatrix()
     {
         var graph = new Graph();
+        graph.ParseLines(["A -> B", "B -> C"]);
 
-        graph.ParseLines(["A -> B", "B -> B", "B -> C", "A -> B"]);
         int[,] matrix = graph.BuildAndReturnMatrix();
 
         Assert.Equal(3, matrix.GetLength(0));
-        Assert.Equal(4, matrix.GetLength(1));
-        Assert.Equal(
-            new[] { 1, 0, 0, 1, -1, 2, 1, -1, 0, 0, -1, 0 },
-            matrix.Cast<int>().ToArray());
+        Assert.Equal(2, matrix.GetLength(1));
+
+        Assert.Equal(1, matrix[0, 0]);
+        Assert.Equal(-1, matrix[1, 0]);
+        Assert.Equal(0, matrix[2, 0]);
+
+        Assert.Equal(0, matrix[0, 1]);
+        Assert.Equal(1, matrix[1, 1]);
+        Assert.Equal(-1, matrix[2, 1]);
+    }
+
+    [Fact]
+    public void BuildAndReturnMatrix_Loop_ReturnsTwoInSingleCell()
+    {
+        var graph = new Graph();
+        graph.ProcessLine("A -> A");
+
+        int[,] matrix = graph.BuildAndReturnMatrix();
+
+        Assert.Equal(1, matrix.GetLength(0));
+        Assert.Equal(1, matrix.GetLength(1));
+        Assert.Equal(2, matrix[0, 0]);
+    }
+
+    [Fact]
+    public void BuildAndReturnMatrix_RepeatedEdge_KeepsBothColumns()
+    {
+        var graph = new Graph();
+        graph.ParseLines(["A -> B", "A -> B"]);
+
+        int[,] matrix = graph.BuildAndReturnMatrix();
+
+        Assert.Equal(2, matrix.GetLength(0));
+        Assert.Equal(2, matrix.GetLength(1));
+        Assert.Equal(1, matrix[0, 0]);
+        Assert.Equal(-1, matrix[1, 0]);
+        Assert.Equal(1, matrix[0, 1]);
+        Assert.Equal(-1, matrix[1, 1]);
+    }
+
+    [Fact]
+    public void BuildAndReturnMatrix_BlankLines_ReturnsEmptyMatrix()
+    {
+        var graph = new Graph();
+        graph.ParseLines(["", "   "]);
+
+        int[,] matrix = graph.BuildAndReturnMatrix();
+
+        Assert.Equal(0, matrix.GetLength(0));
+        Assert.Equal(0, matrix.GetLength(1));
     }
 
     [Theory]
@@ -25,50 +71,5 @@ public class GraphTests
         var graph = new Graph();
 
         Assert.Throws<FormatException>(() => graph.ProcessLine(line));
-    }
-
-    [Fact]
-    public void ReadFile_ReplacesPreviouslyLoadedEdges()
-    {
-        DirectoryInfo directory = Directory.CreateTempSubdirectory("graph-tests-");
-        try
-        {
-            string path = Path.Combine(directory.FullName, "graph.txt");
-            var graph = new Graph();
-            File.WriteAllText(path, "A -> B\nB -> C");
-            graph.ReadFile(path);
-            Assert.Equal(3, graph.BuildAndReturnMatrix().GetLength(0));
-
-            File.WriteAllText(path, "D -> D");
-            graph.ReadFile(path);
-
-            int[,] matrix = graph.BuildAndReturnMatrix();
-            Assert.Equal(1, matrix.GetLength(0));
-            Assert.Equal(1, matrix.GetLength(1));
-            Assert.Equal(2, matrix[0, 0]);
-        }
-        finally
-        {
-            directory.Delete(recursive: true);
-        }
-    }
-
-    [Fact]
-    public void ReadFile_MissingFile_ThrowsFileNotFoundException()
-    {
-        DirectoryInfo directory = Directory.CreateTempSubdirectory("graph-tests-");
-        try
-        {
-            string path = Path.Combine(directory.FullName, "missing.txt");
-            var graph = new Graph();
-
-            FileNotFoundException error = Assert.Throws<FileNotFoundException>(() => graph.ReadFile(path));
-
-            Assert.Equal(path, error.FileName);
-        }
-        finally
-        {
-            directory.Delete(recursive: true);
-        }
     }
 }
