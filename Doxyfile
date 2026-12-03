@@ -1,0 +1,19 @@
+PROJECT_NAME        = "belikov-ki25"
+OUTPUT_DIRECTORY    = artifacts/doxygen
+OUTPUT_LANGUAGE     = Russian
+
+INPUT               = Project
+FILE_PATTERNS       = *.cs
+RECURSIVE           = NO
+EXTRACT_ALL         = YES
+EXTRACT_PACKAGE     = YES
+EXTRACT_PRIVATE     = YES
+
+GENERATE_HTML       = YES
+GENERATE_LATEX      = NO
+
+HAVE_DOT            = YES
+CLASS_GRAPH         = YES
+COLLABORATION_GRAPH = YES
+UML_LOOK            = YES
+DOT_IMAGE_FORMAT    = svg
