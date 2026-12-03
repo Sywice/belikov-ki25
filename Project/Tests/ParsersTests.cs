@@ -1,65 +1,65 @@
-﻿using System;
-using Xunit;
-using FuelPriceNamespace;
+﻿using FuelPriceNamespace;
+
 public class ParsersTests
+{
+    [Fact]
+    public void FuelParse_ValidLine_ReturnsPriceDateAndFuelType()
     {
-        [Fact]
-        public void FuelParse_ValidString_ReturnsCorrectFuelPrice()
-        {
-            string input = "55.5 2026.10.14 АИ-95";
+        const string line = "55.5 2026.10.14 АИ-95";
 
-            FuelPrice result = Parsers.FuelParse(input);
+        FuelPrice fuel = Parsers.FuelParse(line);
 
-            Assert.Equal(55.5, result.Price);
-            Assert.Equal(new DateTime(2026, 10, 14), result.Date);
-            Assert.Equal("АИ-95", result.FuelType);
-        }
-
-        [Fact]
-        public void FuelParse_EmptyString_ThrowsArgumentException()
-        {
-            string badInput = "";
-
-            Assert.Throws<ArgumentException>(() => Parsers.FuelParse(badInput));
-        }
-
-        [Theory]
-        [InlineData("")]
-        [InlineData("50.2   -50.  2")]
-        [InlineData("hello   world")]
-        public void StationParse_InvalidFormat(string badString)
-        {
-            Assert.Throws<ArgumentException>(() => Parsers.StationParse(badString));
-        }
-
-        [Fact]
-        public void StationParse_ValidString_ReturnsCorrect()
-        {
-            string input = "50.2 30.5 GasStation1";
-            GasStation result = Parsers.StationParse(input);
-
-            Assert.Equal(50.2, result.LocationX);
-            Assert.Equal(30.5, result.LocationY);
-            Assert.Equal("GasStation1", result.Name);
-        }
-
-        [Fact]
-        public void DeliveryParse_ValidStringCorrect()
-        {
-            string input = "sup1 50,1 2026.10.14 GasStation1";
-            FuelDelivery result = Parsers.DeliveryParse(input);
-
-            Assert.Equal("sup1", result.Supplier);
-            Assert.Equal(50.1, result.Volume);
-            Assert.Equal(new DateTime(2026, 10, 14), result.DeliveryDate);
-            Assert.Equal("GasStation1", result.FuelType);   
-        }
-        [Theory]
-        [InlineData(". ")]
-        [InlineData("10 50,2 2026.10.14")]
-        [InlineData("sup1 50.1 GasStation1")]
-        public void DeliveryParse_InvFormat(string badString)
-        {
-            Assert.Throws<ArgumentException>(() => Parsers.DeliveryParse(badString));
-        }   
+        Assert.Equal(55.5, fuel.Price);
+        Assert.Equal(new DateTime(2026, 10, 14), fuel.Date);
+        Assert.Equal("АИ-95", fuel.FuelType);
     }
+
+    [Fact]
+    public void FuelParse_EmptyLine_ThrowsArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() => Parsers.FuelParse(""));
+    }
+
+    [Fact]
+    public void StationParse_ValidLine_ReturnsCoordinatesAndName()
+    {
+        const string line = "50.2 30.5 GasStation1";
+
+        GasStation station = Parsers.StationParse(line);
+
+        Assert.Equal(50.2, station.LocationX);
+        Assert.Equal(30.5, station.LocationY);
+        Assert.Equal("GasStation1", station.Name);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("50.2 30.5 2")]
+    [InlineData("50.2 GasStation1")]
+    public void StationParse_IncompleteLine_ThrowsArgumentException(string line)
+    {
+        Assert.Throws<ArgumentException>(() => Parsers.StationParse(line));
+    }
+
+    [Fact]
+    public void DeliveryParse_VolumeWithDecimalComma_ReturnsDelivery()
+    {
+        const string line = "sup1 50,1 2026.10.14 АИ-95";
+
+        FuelDelivery delivery = Parsers.DeliveryParse(line);
+
+        Assert.Equal("sup1", delivery.Supplier);
+        Assert.Equal(50.1, delivery.Volume);
+        Assert.Equal(new DateTime(2026, 10, 14), delivery.DeliveryDate);
+        Assert.Equal("АИ-95", delivery.FuelType);
+    }
+
+    [Theory]
+    [InlineData("   ")]
+    [InlineData("sup1 50.1 АИ-95")]
+    [InlineData("sup1 50.1 2026.10.14 АИ-95 extra")]
+    public void DeliveryParse_InvalidFieldCountOrBlankLine_ThrowsArgumentException(string line)
+    {
+        Assert.Throws<ArgumentException>(() => Parsers.DeliveryParse(line));
+    }
+}
